@@ -21,6 +21,19 @@ _gadi_job_header = "#!/usr/bin/env bash"
 _gadi_gadopt_setup = """
 module use /g/data/fp50/modules
 module load firedrake
+
+python3 -c "import matplotlib.pyplot as plt"
+if [[ -e $PBS_JOBFS/xdg ]] && [[ $PBS_NNODES -gt 1 ]]; then
+    (
+        xdg_path=$( mktemp -d -p $PBS_O_WORKDIR )
+        trap "rm -rf $xdg_path" EXIT
+        cp -r $PBS_JOBFS/xdg $xdg_path
+        while read node; do
+            pbs_tmrsh $node cp -r $xdg_path/xdg $PBS_JOBFS &
+        done < <( uniq < $PBS_NODEFILE | tail -n +2 )
+        wait
+    )
+fi
 """
 
 Gadi = HPCSystem(

@@ -16,6 +16,8 @@ class MpiexecExecutor(HPCExecutor):
             return self.cmd
         if self.nprocs % self.cores_per_node == 0:
             return self.cmd
+        if self.procs_per_node < self.numa_per_node:
+            return f"{self.cmd} -np {self.nprocs} --map-by ppr:{self.procs_per_node}:node --rank-by core"
         return f"{self.cmd} -np {self.nprocs} --map-by ppr:{math.ceil(self.nprocs / nodes / self.numa_per_node)}:numa --rank-by core"
 
 
