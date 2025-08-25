@@ -44,6 +44,10 @@ class NothingToDoError(Exception):
     """Raised when no command is provided."""
 
 
+class NotEnoughMemoryError(Exception):
+    """Raised when a user asks for too little memory"""
+
+
 def gadopt_hpcrun(*args, **kwargs) -> int:
     """
     Runs a blocking version of gadopt_hpcrun_async. See the documentation
@@ -198,6 +202,72 @@ async def gadopt_hpcrun_async(
         return proc.returncode
 
 
+def str_to_gb(string: str) -> int:
+    """Convert a string to an integer amount of GB
+
+    This function attempts to convert a string to some number
+    of GB to be passed to a batch job request. It tries to be as
+    flexible as possible with formatting, though it does not
+    accept floating point values. Allowed formats are:
+
+      1073741824 - a plain integer is treated as a number of bytes
+      1073741824b
+      1G, 1g, 1GB
+      1gb        - both 'b' and 'B' are interpreted as bytes
+      '1 G', '1 GB' - spaces are ignored
+
+    All SI prefixes from 10^3 to 10^24 are accepted.
+
+    Args:
+      string: String to attempt to convert
+
+    Returns:
+      int: gigabytes
+
+    Raises:
+      NotEnoughMemoryError: The user has requested too little memory (<1GB)
+      ValueError: input could not be parsed to any numerical value
+    """
+    # An integer will be interpreted as bytes
+    try:
+        mem = int(string) // 1073741824
+        if mem == 0:
+            raise NotEnoughMemoryError(f"Memory request {string} is under 1GB")
+        return mem
+    except ValueError:
+        pass
+
+    # We accept 1G, 1g, 1GB, 1gb, 1 G, 1 GB...
+    s = string.replace(" ", "").upper()
+    if s[-1] == "B":
+        s = s[:-1]
+
+    # Handle bytes without an SI prefix
+    try:
+        mem = int(s) // 1073741824
+        if mem == 0:
+            raise NotEnoughMemoryError(f"Memory request {string} is under 1GB")
+        return mem
+    except ValueError:
+        pass
+
+    si_prefixes = "KMGTPEZY"
+    unit = s[-1]
+    val = int(s[:-1])
+    if unit not in si_prefixes:
+        print(unit in si_prefixes)
+        raise ValueError(f"Memory request {string} is invalid")
+    for u in si_prefixes:
+        val *= 1024
+        if u == unit:
+            break
+
+    mem = val // 1073741824
+    if mem == 0:
+        raise NotEnoughMemoryError(f"Memory request {string} is under 1GB")
+    return mem
+
+
 def file_to_str(path: str) -> str:
     """Read a file into a string
 
@@ -273,6 +343,7 @@ def main():
     parser.add_argument("-o", "--outfile", required=False, type=str, default="", help="Path to job stdout")
     parser.add_argument("-e", "--errfile", required=False, type=str, default="", help="Path to job stderr")
     parser.add_argument("-N", "--jobname", required=False, type=str, default="", help="Name of batch job")
+    parser.add_argument("-m", "--mem", required=False, type=str_to_gb, default=-1, help="Amount of memory requested")
     parser.add_argument("-q", "--queue", required=False, type=str, default="", help="HPC queue to submit job to")
     parser.add_argument(
         "-t",
@@ -322,6 +393,7 @@ def main():
             ns.errfile,
             ns.jobname,
             ns.template_file,
+            ns.mem,
             debug=ns.debug,
             print_script=ns.print_script,
             save_script=ns.save_script,
