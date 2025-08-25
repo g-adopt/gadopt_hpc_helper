@@ -31,7 +31,7 @@ Slurm = SlurmScheduler(
         "name": "-J {jobname}",
         "time": "-t {walltime}",
         "procs": ["--ntasks={cores}", "--nodes={nodes}"],
-        "mem": "--mem={mem}G",
+        "mem": "--mem={mem_per_node}G",
         "stderr": "-e {errname}",
         "stdout": "-o {outname}",
         "acct": "-A {project}",

@@ -179,8 +179,8 @@ class HPCHelperConfig:
             self.ppn = ppn
             logger.debug("User-provided procs per node %s", self.ppn)
 
+        nnodes = math.ceil(self.nprocs / self.ppn)
         if mem == -1:
-            nnodes = math.ceil(self.nprocs / self.ppn)
             if nnodes == 1:
                 self.mem = math.floor(
                     self.nprocs / system.queues[self.queue].cores_per_node * system.queues[self.queue].memory_per_node
@@ -190,7 +190,7 @@ class HPCHelperConfig:
             logger.debug("Default memory request %sGB", self.mem)
         else:
             self.mem = mem
-            logger.debug("User-provided procs per node %s", self.ppn)
+            logger.debug("User-provided memory request %sGB", self.mem)
 
         self.extras = ""
         self.print_script = print_script
@@ -214,7 +214,7 @@ class HPCHelperConfig:
         if self.nprocs < self.ppn:
             rounded_up_cores = self.nprocs
         else:
-            rounded_up_cores = math.ceil(self.nprocs / self.ppn) * self.ppn
+            rounded_up_cores = nnodes * self.ppn
 
         self.global_format_dict = PreserveFormatDict(
             jobname=self.jobname,
@@ -222,9 +222,10 @@ class HPCHelperConfig:
             cores=self.nprocs,
             rounded_up_cores=rounded_up_cores,
             ppn=self.ppn,
-            nodes=math.ceil(self.nprocs / self.ppn),
+            nodes=nnodes,
             walltime=system.scheduler.time_formatter(self.walltime),
             mem=self.mem,
+            mem_per_node=self.mem // nnodes,
             local_storage=system.queues[self.queue].local_disk_per_node,
             queue=self.queue,
             project=os.environ[system.project_var],
