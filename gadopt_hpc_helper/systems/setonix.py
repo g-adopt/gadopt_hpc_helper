@@ -14,7 +14,7 @@ _setonix_queues = {
 
 _setonix_gadopt_setup = """
 module use /software/projects/pawsey0821/modules
-module load firedrake
+module load {firedrake_module}
 
 export MPICH_OFI_STARTUP_CONNECT=1
 export MPICH_OFI_VERBOSE=1

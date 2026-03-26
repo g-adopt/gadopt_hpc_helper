@@ -60,18 +60,19 @@ class Gadopt_HPC_Script:
         else:
             self.script_file = tempfile.NamedTemporaryFile()
             self.fn = self.script_file.name
-        with open(self.fn, "w") as f:
-            f.write(
-                cfg.template.format_map(
-                    PreserveFormatDict(
-                        header=cfg.header,
-                        directives=cfg.directives,
-                        prescript=cfg.prescript,
-                        executor=executor,
-                        command=join(cmd),
-                    )
-                )
+        # Run through formatting twice as header, directives and prescript are
+        # allowed to contain formatting strings from cfg
+        script_contents = cfg.template.format_map(
+            PreserveFormatDict(
+                header=cfg.header,
+                directives=cfg.directives,
+                prescript=cfg.prescript,
+                executor=executor,
+                command=join(cmd),
             )
+        ).format_map(cfg.global_format_dict)
+        with open(self.fn, "w") as f:
+            f.write(script_contents)
 
     def __enter__(self) -> str:
         return self.fn

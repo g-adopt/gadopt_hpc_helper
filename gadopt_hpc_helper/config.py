@@ -58,6 +58,7 @@ class HPCHelperConfig:
         header: str,
         print_script: bool,
         save_script: str,
+        firedrake_module: str,
     ):
         """Intialises the config object
 
@@ -108,6 +109,8 @@ class HPCHelperConfig:
             Print the final script to stdout instead of running
           save_script:
             Path to save script file to
+          firedrake_module:
+            Firedrake module to load in batch job
         """
         self.nprocs = nprocs
         logger.debug("nprocs: %s", nprocs)
@@ -205,6 +208,7 @@ class HPCHelperConfig:
         self.outfile = outfile
         self.errfile = errfile
         self.jobname = jobname
+        self.firedrake_module = firedrake_module
         self.directives = ""
 
         self.do_name = self.jobname != ""
@@ -231,6 +235,7 @@ class HPCHelperConfig:
             project=os.environ[system.project_var],
             outname=self.outfile,
             errname=self.errfile,
+            firedrake_module=self.firedrake_module
         )
 
     def set_directives(self, system: HPCSystem):

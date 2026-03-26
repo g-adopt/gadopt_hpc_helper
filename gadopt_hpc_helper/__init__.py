@@ -21,6 +21,7 @@ Typical usage example:
 """
 
 import sys
+import os
 import asyncio
 import argparse
 import datetime
@@ -77,6 +78,7 @@ async def gadopt_hpcrun_async(
     print_script: bool = False,
     save_script: str = "",
     opts_style: str = "cmdline",
+    firedrake_module: str = "firedrake",
     cmd: list[str] = [],
 ) -> int | None:
     """The main entrypoint for running G-ADOPT using a driver script.
@@ -137,6 +139,8 @@ async def gadopt_hpcrun_async(
         Options style to pass to batch system. 'cmdline' places all
         arguments on the submission command line, 'directive' places
         as many arguments as possible in the batch script
+      firedrake_module (optional):
+        Firedrake module to load in batch job.
       cmd (optional):
         A list containing the command to run. Note that this argument
         isn't really optional as this function will raise an exception
@@ -177,6 +181,7 @@ async def gadopt_hpcrun_async(
         header,
         print_script,
         save_script,
+        firedrake_module,
     )
     # First construct the qsub command
     system.scheduler.set_job_size_specific_flags(cfg.nprocs, cfg.ppn, cfg.cores_per_node, cfg.numa_per_node)
@@ -200,6 +205,15 @@ async def gadopt_hpcrun_async(
         proc = await asyncio.create_subprocess_exec(*subcmd)
         await proc.wait()
         return proc.returncode
+
+def find_firedrake_module() -> str:
+    # Rather than initialise modules in this script, we will query the environment
+    # directly
+    if 'LOADEDMODULES' in os.environ:
+        for mod in os.environ["LOADEDMODULES"].split(":"):
+            if mod.startswith("firedrake"):
+                return mod
+    return "firedrake"
 
 
 def str_to_gb(string: str) -> int:
@@ -376,6 +390,7 @@ def main():
         choices=["cmdline", "directive"],
         help="Options style to pass to batch system. 'cmdline' places all arguments on the submission command line, 'directive' places as many arguments as possible in the batch script. '--opts-style directive' can only be used with --print-script to generate example run scripts for an HPC system",
     )
+    parser.add_argument("--firedrake-module", required=False, default=find_firedrake_module(), help="Which firedrake module to load in the batch jobs script.")
     # Undocumented and buggy as per https://bugs.python.org/issue43343#msg387812
     # but the only way to get GNU C-like argument parsing without manually looping
     # through args
@@ -398,6 +413,7 @@ def main():
             print_script=ns.print_script,
             save_script=ns.save_script,
             opts_style=ns.opts_style,
+            firedrake_module=ns.firedrake_module,
             cmd=ns.rest,
         )
     )

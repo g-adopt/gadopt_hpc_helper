@@ -20,7 +20,7 @@ _gadi_job_header = "#!/usr/bin/env bash"
 
 _gadi_gadopt_setup = """
 module use /g/data/fp50/modules
-module load firedrake
+module load {firedrake_module}
 
 python3 -c "import matplotlib.pyplot as plt"
 if [[ -e $PBS_JOBFS/xdg ]] && [[ $PBS_NNODES -gt 1 ]]; then
