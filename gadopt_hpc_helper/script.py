@@ -7,6 +7,7 @@ to the batch system on the detected HPC system.
 import tempfile
 from shlex import join
 from .config import HPCHelperConfig, PreserveFormatDict
+from .format import formatter
 
 
 class Gadopt_HPC_Script:
@@ -62,15 +63,14 @@ class Gadopt_HPC_Script:
             self.fn = self.script_file.name
         # Run through formatting twice as header, directives and prescript are
         # allowed to contain formatting strings from cfg
-        script_contents = cfg.template.format_map(
-            PreserveFormatDict(
-                header=cfg.header,
-                directives=cfg.directives,
-                prescript=cfg.prescript,
-                executor=executor,
-                command=join(cmd),
-            )
-        ).format_map(cfg.global_format_dict)
+        format_dict = cfg.global_format_dict | PreserveFormatDict(
+            header=cfg.header,
+            directives=cfg.directives,
+            prescript=cfg.prescript,
+            executor=executor,
+            command=join(cmd),
+        )
+        script_contents = formatter(cfg.template, format_dict)
         with open(self.fn, "w") as f:
             f.write(script_contents)
 

@@ -3,6 +3,7 @@ from datetime import timedelta
 from typing import Callable, Any
 
 from ..executors import HPCExecutor
+from ..format import formatter
 
 
 def h_m_s_formatter(t: timedelta) -> str:
@@ -30,7 +31,9 @@ class HPCScheduler:
     def job_size_specific_flags(self) -> list[str]:
         return []
 
-    def set_job_size_specific_flags(self, nprocs: int, ppn: int, cores_per_node: int, numa_per_node: int) -> None:
+    def set_job_size_specific_flags(
+        self, nprocs: int, ppn: int, cores_per_node: int, numa_per_node: int
+    ) -> None:
         """
         Set the cores/node parameters required for this particular job. Batch submission args can
         vary in complexity. Slurm, for instance, derives all of its layout options from
@@ -53,7 +56,9 @@ class HPCScheduler:
         self.numa_per_node = numa_per_node
 
 
-def format_batch_arg_spec(do: bool, spec: str | list[str], format_dict: dict[str, Any], prefix="") -> list[str]:
+def format_batch_arg_spec(
+    do: bool, spec: str | list[str], format_dict: dict[str, Any], prefix=""
+) -> list[str]:
     """Batch argument formatter
 
     Takes a spec string, a formatting dictionary and a flag to indicate whether
@@ -74,8 +79,8 @@ def format_batch_arg_spec(do: bool, spec: str | list[str], format_dict: dict[str
     """
     if do:
         if isinstance(spec, str):
-            return [f"{prefix} {spec.format_map(format_dict)}"]
+            return [f"{prefix} {formatter(spec, format_dict)}"]
         else:
-            return [f"{prefix} {s.format_map(format_dict)}" for s in spec]
+            return [f"{prefix} {formatter(s, format_dict)}" for s in spec]
     else:
         return []
