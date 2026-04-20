@@ -63,12 +63,15 @@ class Gadopt_HPC_Script:
             self.fn = self.script_file.name
         # Run through formatting twice as header, directives and prescript are
         # allowed to contain formatting strings from cfg
-        format_dict = cfg.global_format_dict | PreserveFormatDict(
-            header=cfg.header,
-            directives=cfg.directives,
-            prescript=cfg.prescript,
-            executor=executor,
-            command=join(cmd),
+        format_dict = PreserveFormatDict(
+            cfg.global_format_dict
+            | {
+                "header": cfg.header,
+                "directives": cfg.directives,
+                "prescript": cfg.prescript,
+                "executor": executor,
+                "command": join(cmd),
+            }
         )
         script_contents = formatter(cfg.template, format_dict)
         with open(self.fn, "w") as f:
